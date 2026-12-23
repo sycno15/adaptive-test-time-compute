@@ -22,4 +22,4 @@ An audit found that parser v1 did not read numeric answers on the line after `Fi
 
 These results remain a pipeline check, not evidence for a research claim. The 20 prompt-expanded rows are correlated and represent only 10 distinct questions. The corrected fixed-4 and learned accuracies tie at 0.90 in this tiny sample; recalibrated learned is 0.95 while spending slightly more than fixed-4. The offline oracle is not deployable.
 
-The full tables are in `summary.json` and `per_question.jsonl`. The larger preliminary run is reported in `results/qwen35_4b_overnight/SMOKE_REPORT.md`.
+The full tables are in `summary.json` and `per_question.jsonl`. The larger preliminary run is reported in `results/qwen35_4b_overnight/evaluation_report.md`.

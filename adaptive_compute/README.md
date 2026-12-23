@@ -67,20 +67,20 @@ python -m adaptive_compute --help
 To reproduce the small 4B run from cached/local data, run the stages below. `prepare` may need network access to fetch the datasets; model weights are local and configured with local-only loading.
 
 ```bash
-python -m adaptive_compute prepare --config configs/qwen35_4b.yaml
-python -m adaptive_compute collect --config configs/qwen35_4b.yaml
-python -m adaptive_compute train --config configs/qwen35_4b.yaml
-python -m adaptive_compute evaluate --config configs/qwen35_4b.yaml --calibration
+python -m adaptive_compute prepare --config configs/qwen35_4b_feasibility.yaml
+python -m adaptive_compute collect --config configs/qwen35_4b_feasibility.yaml
+python -m adaptive_compute train --config configs/qwen35_4b_feasibility.yaml
+python -m adaptive_compute evaluate --config configs/qwen35_4b_feasibility.yaml --calibration
 ```
 
-For the larger 4B preliminary run, substitute `configs/qwen35_4b_overnight.yaml`. Existing parsed response banks and corrected exports are present under `data/response_banks_qwen35_4b*` and `results/`; the completed run need not be regenerated just to use inference. After installing dependencies, infer on one question with the fitted 4B controller:
+For the larger 4B preliminary run, substitute `configs/qwen35_4b_preliminary.yaml`. Existing parsed response banks and corrected exports are present under `data/response_banks_qwen35_4b*` and `results/`; the completed run need not be regenerated just to use inference. After installing dependencies, infer on one question with the fitted 4B controller:
 
 ```bash
-python -m adaptive_compute infer --config configs/qwen35_4b.yaml --template standard \
+python -m adaptive_compute infer --config configs/qwen35_4b_feasibility.yaml --template standard \
   --question "A store has 12 apples and sells 5. How many remain?"
 ```
 
-The result reports the selected response budget and answer. Costs are measured generated tokens and latency; controller/feature overhead is separate. `results/qwen35_4b_overnight/BOOTSTRAP_REPORT.md` contains question-clustered paired uncertainty estimates for the existing larger run.
+The result reports the selected response budget and answer. Costs are measured generated tokens and latency; controller/feature overhead is separate. `results/qwen35_4b_overnight/bootstrap_analysis.md` contains question-clustered paired uncertainty estimates for the existing larger run.
 
 For one live adaptive decision after fitting:
 

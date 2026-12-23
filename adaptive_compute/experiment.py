@@ -89,7 +89,9 @@ def _bank_metrics(bank: dict[str, Any], actions: list[int]) -> dict[str, list[fl
     for n in actions:
         subset = candidates[:n]
         votes = Counter(c["parsed_answer"] for c in subset if c.get("parsed_answer") is not None)
-        answer = max(votes, key=lambda a: (votes[a], a)) if votes else None
+        # Counter preserves insertion order, so equal vote counts resolve to the
+        # earliest sampled candidate instead of an arbitrary lexical ordering.
+        answer = votes.most_common(1)[0][0] if votes else None
         correct.append(float(answer is not None and normalize_answer(answer) == normalize_answer(bank["reference_answer"])))
         tokens.append(float(sum(c["generated_tokens"] for c in subset)))
         latency.append(float(sum(c["latency_ms"] for c in subset)))
@@ -334,14 +336,16 @@ def infer_one(cfg: dict[str, Any], question: str, template_name: str = "standard
             candidate["parsed_answer"] = extract_answer(candidate["text"])
             bank["candidates"].append(candidate)
     votes = Counter(c["parsed_answer"] for c in bank["candidates"] if c.get("parsed_answer") is not None)
-    answer = max(votes, key=lambda a: (votes[a], a)) if votes else None
+    answer = votes.most_common(1)[0][0] if votes else None
+    parsed_candidate_count = sum(c.get("parsed_answer") is not None for c in bank["candidates"])
     return {
         "question": question, "answer": answer, "selected_action": chosen,
         "candidates": bank["candidates"],
         "generated_tokens": sum(c["generated_tokens"] for c in bank["candidates"]),
         "generation_latency_ms": sum(c["latency_ms"] for c in bank["candidates"]),
         "controller_overhead_ms": controller_ms,
-        "parsed_candidates": len(votes),
+        "parsed_candidates": parsed_candidate_count,
+        "unique_parsed_answers": len(votes),
     }
 
 

@@ -39,6 +39,6 @@ The first report used parser v1, which missed many answers when the model placed
 
 At the validation target derived from fixed-4, the learned controller used about 553 tokens per question and scored 0.79, versus 713 tokens and 0.80 for fixed-4. It is therefore close in accuracy while spending less compute, but it did not improve accuracy over the fixed baseline. Recalibration did not materially change this result. The simple first-answer heuristic selected the minimum budget in this run and matched fixed-1. The offline oracle uses test outcomes and is not deployable.
 
-This is a preliminary result for one 4B model, one response group per question, and two datasets. It is not a paper-scale study. The complete exported tables are in `summary.json`, `summary.csv`, and `per_question.jsonl`; the DGX run status is `step=complete` in `~/Project/logs/run_4b_overnight.status`.
+This is a preliminary result for one 4B model, one response group per question, and two datasets. It is not a paper-scale study. The complete exported tables are in `summary.json`, `summary.csv`, and `per_question.jsonl`; the DGX run status is `step=complete` in `~/Project/logs/run_4b_preliminary.status`.
 
 The collection code was subsequently corrected to seed each candidate independently; these cached records predate that correction and do not include per-candidate seed metadata. They remain usable as the reported preliminary sample, while exact candidate-level reproducibility requires recollection with the updated code.

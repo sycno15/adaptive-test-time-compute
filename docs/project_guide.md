@@ -11,11 +11,11 @@ The completed demonstration uses Qwen3.5-4B on the DGX B200 with GSM8K and SVAMP
 ```bash
 cd ~/Project
 source .venv/bin/activate
-python -m adaptive_compute infer --config configs/qwen35_4b.yaml --template standard \
+python -m adaptive_compute infer --config configs/qwen35_4b_feasibility.yaml --template standard \
   --question "A store has 12 apples and sells 5. How many remain?"
 ```
 
-For a fresh run, see [adaptive_compute/README.md](adaptive_compute/README.md). The larger configuration is `configs/qwen35_4b_overnight.yaml`. Do not pass `--overwrite` unless you intend to regenerate/replace prepared data or response banks.
+For a fresh run, see [the pipeline guide](../adaptive_compute/README.md). The larger configuration is `configs/qwen35_4b_preliminary.yaml`. Do not pass `--overwrite` unless you intend to regenerate/replace prepared data or response banks.
 
 ## Commands
 
@@ -33,7 +33,7 @@ run       Execute prepare, collect, train, and evaluate in sequence.
 
 In the larger preliminary run, the learned controller reached about 0.788 accuracy at about 553 generated tokens per question. Fixed-4 reached about 0.795 at about 713 tokens. The question-clustered paired bootstrap estimated a learned-minus-fixed-4 accuracy difference of -0.007 (95% interval -0.025 to 0.007) and token difference of -160 (95% interval -211 to -108). This is evidence of lower token use with similar observed accuracy on this cached sample; it does not establish general superiority or robustness.
 
-The cache has one response group per source question. The confidence intervals resample source questions and keep their two prompt versions paired, but they do not measure randomness across generation seeds. The current collector assigns an explicit seed to each candidate; existing cached records predate that correction and lack per-candidate seed metadata. Recollect response banks to obtain a fully reproducible seed audit. Dataset and prompt effects are preliminary. Question length is only a proxy for difficulty. See [the bootstrap report](results/qwen35_4b_overnight/BOOTSTRAP_REPORT.md) and [the evaluation report](results/qwen35_4b_overnight/SMOKE_REPORT.md).
+The cache has one response group per source question. The confidence intervals resample source questions and keep their two prompt versions paired, but they do not measure randomness across generation seeds. The current collector assigns an explicit seed to each candidate; existing cached records predate that correction and lack per-candidate seed metadata. Recollect response banks to obtain a fully reproducible seed audit. Dataset and prompt effects are preliminary. Question length is only a proxy for difficulty. See the [bootstrap analysis](../results/qwen35_4b_overnight/bootstrap_analysis.md) and [evaluation report](../results/qwen35_4b_overnight/evaluation_report.md).
 
 ## What remains before a research-complete study
 

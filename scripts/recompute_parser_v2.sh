@@ -15,8 +15,8 @@ step() {
 }
 
 for pair in \
-    "pilot:configs/qwen35_4b.yaml" \
-    "overnight:configs/qwen35_4b_overnight.yaml" \
+    "pilot:configs/qwen35_4b_feasibility.yaml" \
+    "preliminary:configs/qwen35_4b_preliminary.yaml" \
     "qwen27b:configs/default.yaml"; do
     name="${pair%%:*}"
     config="${pair#*:}"

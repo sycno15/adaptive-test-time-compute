@@ -1,0 +1,6 @@
+accelerate>=1.0
+datasets>=3.0
+numpy>=1.26
+PyYAML>=6.0
+torch>=2.3
+transformers>=4.46

@@ -1,0 +1,63 @@
+seed: 2026
+
+model:
+  id: Qwen/Qwen3.5-4B
+  dtype: bfloat16
+  local_files_only: false
+
+datasets:
+  - name: gsm8k
+    id: openai/gsm8k
+    config: main
+    train_split: train
+    test_split: test
+  - name: svamp
+    id: ChilleD/SVAMP
+    train_split: train
+    test_split: test
+
+splits:
+  train_fraction: 0.80
+  validation_fraction: 0.10
+
+actions: [1, 2]
+baseline_template: standard
+
+generation:
+  max_new_tokens: 256
+  temperature: 0.7
+  top_p: 0.95
+  repetition_penalty: 1.0
+  enable_thinking: false
+  repeats: 1
+
+controller:
+  minimum_training_rows: 8
+  epochs: 80
+  batch_size: 64
+  learning_rate: 0.001
+
+budget:
+  reference_action: 2
+  tolerance: 0.05
+
+calibration:
+  examples_per_dataset: 100
+
+pilot:
+  # Smoke run only. Increase train/validation limits and use actions [1, 2, 4, 8] for research.
+  max_questions: 8
+  per_role:
+    calibration: 1
+    test: 1
+    cross_dataset_test: 1
+
+prompt_templates:
+  standard: "Solve the math problem carefully. Give the final answer on its own line."
+  concise: "Find the answer. Show brief working and clearly state the final numeric result."
+
+paths:
+  processed_dir: data/processed
+  bank_dir: data/response_banks
+  artifact_dir: artifacts
+  result_dir: results

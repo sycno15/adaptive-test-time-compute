@@ -14,6 +14,10 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ValueError(f"Expected a YAML mapping in {path}")
     root = path.parent.parent.resolve()
     cfg["_root"] = str(root)
+    if cfg.get("model", {}).get("local_files_only", False):
+        model_path = Path(cfg["model"]["id"])
+        if not model_path.is_absolute():
+            cfg["model"]["id"] = str((root / model_path).resolve())
     for key in ("processed_dir", "bank_dir", "artifact_dir", "result_dir"):
         cfg["paths"][key] = str((root / cfg["paths"][key]).resolve())
     if not cfg["actions"] or cfg["actions"][0] != 1:

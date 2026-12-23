@@ -14,9 +14,12 @@ A research prototype for choosing how many independent answers a language model 
 
 ## Quick start
 
-The CLI can run a local checkpoint. For the recorded Qwen3.5-4B setup, download the weights separately to `models/Qwen3.5-4B`, then run from the project root:
+The CLI runs a local checkpoint. For the recorded Qwen3.5-4B setup, install the Python dependencies, download the weights separately to `models/Qwen3.5-4B`, and run from the project root:
 
 ```bash
+python -m pip install -r requirements.txt
+hf download Qwen/Qwen3.5-4B --local-dir models/Qwen3.5-4B
+python -m adaptive_compute run --config configs/qwen35_4b_feasibility.yaml
 python -m adaptive_compute infer \
   --config configs/qwen35_4b_feasibility.yaml \
   --template standard \

@@ -3,4 +3,4 @@ datasets>=3.0
 numpy>=1.26
 PyYAML>=6.0
 torch>=2.3
-transformers>=4.46
+transformers>=5.3

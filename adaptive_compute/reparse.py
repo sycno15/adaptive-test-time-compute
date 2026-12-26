@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from .features import extract_answer, normalize_answer
+from .features import PARSER_VERSION, extract_answer, normalize_answer
 
 
 def reparse_bank(path: str | Path) -> dict[str, Any]:
@@ -35,7 +35,7 @@ def reparse_bank(path: str | Path) -> dict[str, Any]:
                     candidate["correct"] = bool(answer is not None and answer == reference)
                     correct += int(candidate["correct"])
                     repaired += int(old is None and answer is not None)
-                bank["parser_version"] = "numeric_final_section_v2"
+                bank["parser_version"] = PARSER_VERSION
                 dst.write(json.dumps(bank, ensure_ascii=False) + "\n")
         os.replace(temp, path)
     finally:

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adaptive compute · Results explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#182b40;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:40px 20px}header{border-top:4px solid #126b63;padding-top:18px}
+small,label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#466076}
+h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.045em;line-height:1.1;margin:12px 0}
+p{color:#43596b;margin:10px 0 20px}nav,section{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+select,article,.sheet{border:1px solid #d6dfe6;background:white;border-radius:10px}
+select{font:15px system-ui;color:inherit;display:block;width:100%;padding:10px;margin-top:5px}
+section{margin:24px 0 12px}article{padding:16px}strong{display:block;font-size:30px;letter-spacing:-.04em;color:#09665d;font-variant-numeric:tabular-nums}
+.sheet{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:12px 15px;border-bottom:1px solid #e6ebef}th:first-child{text-align:left}
+thead{background:#20354a;color:white}tbody th{font-weight:500}tr.focus{background:#dff4ed;color:#075b52}
+td:nth-child(3){min-width:175px}i{display:block;background:#a4b9cc;height:5px;border-radius:4px;margin:5px 0 0 auto}
+.focus i{background:#0c796d}footer,p#sample{font-size:14px;color:#496075}footer{padding-top:20px}
+</style>
+<main>
+<header><small>Qwen3.5-4B &nbsp; / &nbsp; Preliminary evaluation</small>
+<h1>Adaptive compute explorer</h1>
+<p>How much computation does the learned controller save? Compare policies on the same math problems.</p></header>
+<nav aria-label="Comparison filters">
+<label>Dataset<select id="dataset"><option value="">Both datasets</option><option value="gsm8k">GSM8K</option><option value="svamp">SVAMP</option></select></label>
+<label>Prompt<select id="promptType"><option value="">Both formats</option><option>standard</option><option>concise</option></select></label>
+<label>Question length<select id="bucket"><option value="">All lengths</option><option value="Q1">Q1 · shortest</option><option>Q2</option><option>Q3</option><option value="Q4">Q4 · longest</option></select></label>
+<label>Baseline<select id="baseline"><option value="fixed_4">Fixed 4</option><option value="fixed_1">Fixed 1</option><option value="fixed_2">Fixed 2</option><option value="fixed_8">Fixed 8</option><option value="length_heuristic">Length heuristic</option></select></label>
+</nav>
+<section aria-live="polite" id="metrics"></section>
+<p id="sample"></p>
+<div class="sheet" tabindex="0">
+<table aria-label="Mean performance per question and prompt">
+<thead><tr><th>Policy</th><th>Accuracy</th><th>Tokens</th><th>Generation time</th><th>Answers</th></tr></thead>
+<tbody id="policies"></tbody></table></div>
+<footer>Historical sample · 200 distinct questions, one response group per prompt. The two prompts share questions. Length quartiles use training data and only approximate difficulty. The offline oracle sees correct answers. Timing reflects the original batched run. These results predate individual candidate seeding and the new tie rule.</footer>
+</main>
+<script>
+const rows = /*DATA*/;
+const el = id => document.getElementById(id);
+const names = {
+  learned:'Learned controller', learned_recalibrated:'Learned · recalibrated',
+  fixed_1:'Fixed 1', fixed_2:'Fixed 2', fixed_4:'Fixed 4', fixed_8:'Fixed 8',
+  fixed_matched_budget:'Validation budget mixture',
+  length_heuristic:'Length heuristic', length_heuristic_recalibrated:'Length · recalibrated',
+  first_answer_heuristic:'First answer', first_answer_heuristic_recalibrated:'First answer · recalibrated',
+  oracle:'Offline oracle'
+};
+function render(){
+  const filters = ['dataset','promptType','bucket'].map(id=>el(id).value);
+  const subset = rows.filter(row=>filters.every((v,i)=>!v || row[i+1]===v));
+  const stats = {};
+  for(const key of Object.keys(names)){
+    const group = subset.filter(row=>row[0]===key);
+    const n = group.reduce((s,row)=>s+row[4],0);
+    if(!n) continue;
+    const mean = i=>group.reduce((s,row)=>s+row[4]*row[i],0)/n;
+    stats[key]={n,accuracy:100*mean(5),tokens:mean(6),seconds:mean(7)/1000,answers:mean(8)};
+  }
+  const a=stats.learned, b=stats[el('baseline').value];
+  el('policies').replaceChildren();
+  el('metrics').replaceChildren();
+  if(!a || !b){el('sample').textContent='No matching comparison. Try another length.';return}
+  const signed=x=>(x>0?'+':'')+x.toFixed(2);
+  const cards=[['Learned accuracy',a.accuracy.toFixed(2)+'%'],['Accuracy change',signed(a.accuracy-b.accuracy)+' pp'],
+    ['Token change',signed(100*(a.tokens/b.tokens-1))+'%'],['Time change',signed(a.seconds-b.seconds)+' s']];
+  el('metrics').innerHTML=cards.map(([name,value])=>`<article><small>${name}</small><strong>${value}</strong></article>`).join('');
+  el('sample').textContent=`Learned controller compared with ${names[el('baseline').value]} across ${a.n} question–prompt pairs. Accuracy changes use percentage points. Negative time or token changes indicate savings.`;
+  const max=Math.max(...Object.values(stats).map(s=>s.tokens));
+  for(const [key,s] of Object.entries(stats)){
+    const row=el('policies').insertRow();
+    if(key==='learned') row.className='focus';
+    row.innerHTML=`<th scope="row">${names[key]}</th><td>${s.accuracy.toFixed(2)}%</td>
+      <td>${s.tokens.toFixed(1)}<i style="width:${100*s.tokens/max}%"></i></td>
+      <td>${s.seconds.toFixed(2)} s</td><td>${s.answers.toFixed(2)}</td>`;
+  }
+}
+document.querySelector('nav').addEventListener('change',render);
+render();
+</script>
+</html>

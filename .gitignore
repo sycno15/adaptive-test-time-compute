@@ -3,8 +3,10 @@ models/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-data/processed/*
-data/response_banks/*
+data/
+.env
+.env.*
+*.tar
 artifacts/*
 results/*
 !results/*.md

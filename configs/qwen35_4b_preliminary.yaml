@@ -57,7 +57,7 @@ prompt_templates:
   concise: "Find the answer. Show brief working and clearly state the final numeric result."
 
 paths:
-  processed_dir: data/processed
+  processed_dir: data/processed/qwen35_4b_preliminary
   bank_dir: data/response_banks_qwen35_4b_overnight
   artifact_dir: artifacts/qwen35_4b_overnight
   result_dir: results/qwen35_4b_overnight

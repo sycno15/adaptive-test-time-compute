@@ -7,7 +7,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from .features import FEATURE_NAMES, question_features
+from .features import FEATURE_NAMES, VOTING_RULE, normalize_answer, question_features, vote
 
 
 class MLP(nn.Module):
@@ -23,18 +23,11 @@ class MLP(nn.Module):
 
 
 def _labels(bank: dict[str, Any], actions: list[int]) -> tuple[list[float], list[float]]:
-    from .features import extract_answer, normalize_answer
-
     candidates = bank["candidates"]
     targets, costs = [], []
     for n in actions:
         prefix = candidates[:n]
-        votes: dict[str, int] = {}
-        for candidate in prefix:
-            answer = normalize_answer(extract_answer(candidate["text"]))
-            if answer is not None:
-                votes[answer] = votes.get(answer, 0) + 1
-        predicted = max(votes, key=lambda a: (votes[a], a)) if votes else None
+        predicted, _ = vote(prefix)
         reference = normalize_answer(bank["reference_answer"])
         targets.append(float(predicted is not None and predicted == reference))
         costs.append(float(sum(c["generated_tokens"] for c in prefix)))
@@ -55,8 +48,9 @@ def train(cfg: dict[str, Any], train_banks: list[dict[str, Any]]) -> dict[str, A
     if len(rows) < minimum:
         raise ValueError(f"Need at least {minimum} training response-bank rows, found {len(rows)}")
     x = np.asarray([bank_features(b) for b in rows], dtype=np.float32)
-    y = np.asarray([_labels(b, actions)[0] for b in rows], dtype=np.float32)
-    costs = np.asarray([_labels(b, actions)[1] for b in rows], dtype=np.float32)
+    labels, token_costs = zip(*(_labels(b, actions) for b in rows))
+    y = np.asarray(labels, dtype=np.float32)
+    costs = np.asarray(token_costs, dtype=np.float32)
     mean = x.mean(axis=0)
     std = x.std(axis=0)
     std[std < 1e-6] = 1.0
@@ -86,6 +80,7 @@ def train(cfg: dict[str, Any], train_banks: list[dict[str, Any]]) -> dict[str, A
         "actions": actions, "feature_names": FEATURE_NAMES,
         "mean_action_costs": costs.mean(axis=0).tolist(),
         "model_id": cfg["model"]["id"],
+        "voting_rule": VOTING_RULE,
     }
     path = artifact_dir / "controller.pt"
     torch.save(state, path)

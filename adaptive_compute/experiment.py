@@ -3,7 +3,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +10,7 @@ import numpy as np
 
 from .controller import bank_features, load_controller, predict, train as train_controller
 from .data import append_jsonl, read_jsonl
-from .features import extract_answer, normalize_answer
+from .features import PARSER_VERSION, VOTING_RULE, extract_answer, normalize_answer, vote
 from .model import Generator
 
 
@@ -30,8 +29,7 @@ def collect(cfg: dict[str, Any], overwrite: bool = False) -> None:
     existing = read_jsonl(bank_path) if bank_path.exists() else []
     done = {b["bank_key"] for b in existing}
     rows = read_jsonl(questions_path)
-    generator = Generator(cfg)
-    from .features import normalize_answer
+    generator = None
 
     max_action = max(cfg["actions"])
     total = len(rows) * int(cfg["generation"]["repeats"])
@@ -42,6 +40,8 @@ def collect(cfg: dict[str, Any], overwrite: bool = False) -> None:
             if key in done:
                 completed += 1
                 continue
+            if generator is None:
+                generator = Generator(cfg)
             candidates = []
             seed_prefix = int(hashlib.sha1(key.encode()).hexdigest()[:8], 16)
             candidate_index = 0
@@ -66,6 +66,7 @@ def collect(cfg: dict[str, Any], overwrite: bool = False) -> None:
             bank = {
                 **row, "bank_key": key, "repeat": repeat, "model_id": generator.model_id,
                 "generation": cfg["generation"], "candidates": candidates,
+                "parser_version": PARSER_VERSION,
             }
             append_jsonl(bank_path, bank)
             done.add(key)
@@ -88,10 +89,7 @@ def _bank_metrics(bank: dict[str, Any], actions: list[int]) -> dict[str, list[fl
     correct, tokens, latency, failures = [], [], [], []
     for n in actions:
         subset = candidates[:n]
-        votes = Counter(c["parsed_answer"] for c in subset if c.get("parsed_answer") is not None)
-        # Counter preserves insertion order, so equal vote counts resolve to the
-        # earliest sampled candidate instead of an arbitrary lexical ordering.
-        answer = votes.most_common(1)[0][0] if votes else None
+        answer, _ = vote(subset)
         correct.append(float(answer is not None and normalize_answer(answer) == normalize_answer(bank["reference_answer"])))
         tokens.append(float(sum(c["generated_tokens"] for c in subset)))
         latency.append(float(sum(c["latency_ms"] for c in subset)))
@@ -147,6 +145,7 @@ def _evaluate_policy(cfg: dict[str, Any], banks: list[dict[str, Any]], choices: 
             "policy": name, "question_id": bank["question_id"], "dataset": bank["dataset"],
             "role": bank["role"], "prompt_template": bank["prompt_template"],
             "parser_version": bank.get("parser_version", "legacy"),
+            "voting_rule": VOTING_RULE,
             "repeat": bank["repeat"], "action": actions[idx],
             "correct": metrics["correct"][idx], "generated_tokens": metrics["tokens"][idx],
             "latency_ms": metrics["latency"][idx], "parse_failure": metrics["parse_fail"][idx],
@@ -335,16 +334,17 @@ def infer_one(cfg: dict[str, Any], question: str, template_name: str = "standard
         for candidate in extra:
             candidate["parsed_answer"] = extract_answer(candidate["text"])
             bank["candidates"].append(candidate)
-    votes = Counter(c["parsed_answer"] for c in bank["candidates"] if c.get("parsed_answer") is not None)
-    answer = votes.most_common(1)[0][0] if votes else None
-    parsed_candidate_count = sum(c.get("parsed_answer") is not None for c in bank["candidates"])
+    answer, votes = vote(bank["candidates"])
     return {
         "question": question, "answer": answer, "selected_action": chosen,
         "candidates": bank["candidates"],
         "generated_tokens": sum(c["generated_tokens"] for c in bank["candidates"]),
         "generation_latency_ms": sum(c["latency_ms"] for c in bank["candidates"]),
         "controller_overhead_ms": controller_ms,
-        "parsed_candidates": parsed_candidate_count,
+        "parsed_candidates": sum(votes.values()),
+        "vote_counts": dict(votes),
+        "voting_rule": VOTING_RULE,
+        "controller_training_rule": state.get("voting_rule", "legacy"),
         "unique_parsed_answers": len(votes),
     }
 

@@ -16,10 +16,11 @@ step() {
 
 for pair in \
     "pilot:configs/qwen35_4b_feasibility.yaml" \
-    "preliminary:configs/qwen35_4b_preliminary.yaml" \
-    "qwen27b:configs/default.yaml"; do
+    "preliminary:configs/qwen35_4b_preliminary.yaml"; do
     name="${pair%%:*}"
     config="${pair#*:}"
+    step "reparse_${name}"
+    "${PYTHON_BIN}" -u -m adaptive_compute reparse --config "${config}"
     step "train_${name}"
     "${PYTHON_BIN}" -u -m adaptive_compute train --config "${config}"
     step "evaluate_${name}"

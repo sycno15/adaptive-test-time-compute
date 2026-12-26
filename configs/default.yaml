@@ -57,7 +57,7 @@ prompt_templates:
   concise: "Find the answer. Show brief working and clearly state the final numeric result."
 
 paths:
-  processed_dir: data/processed
-  bank_dir: data/response_banks
-  artifact_dir: artifacts
-  result_dir: results
+  processed_dir: data/processed/smoke_4b
+  bank_dir: data/response_banks_smoke_4b
+  artifact_dir: artifacts/smoke_4b
+  result_dir: results/smoke_4b
